@@ -34,37 +34,45 @@ Expert Advisor wyświetlający panel sterowania na wykresie MT5. Umożliwia ręc
 +----------------------------------------------------------+
 | TRADING PANEL                                        [-]  |
 |--------------------------|-------------------------------|
-| Lot:      [  0.01 ] [Set]| [          BUY             ] |
-| Max Lots: [  1.00 ] [Set]| [         SELL             ] |
-| SL:       [  0.35 ] [Set]| [       CLOSE ALL          ] |
-| BE pip:   [   6.0 ] [Set]| [ Close 33% ]  [ Close 50% ] |
-| Risk: 523.40 / 800.00    |                               |  ← tylko gdy MaxAccountRisk > 0
-|----------------------------------------------------------|
-| Daily loss limit: EUR 2500.00                            |  ← tylko gdy DailyLossLimit > 0
+| Lot:      [  0.01 ] [Set]| [          BUY             ] |  y+24 / y+22
+| Max Lots: [  1.00 ] [Set]| [         SELL             ] |  y+43 / y+49
+| SL:       [  0.35 ] [Set]| [       CLOSE ALL          ] |  y+62 / y+76
+| BE pip:   [   6.0 ] [Set]| [ Close 33% ]  [ Close 50% ] |  y+81 / y+103
+| Risk: 523.40 / 800.00    |                               |  y+100 (tylko gdy MaxAccountRisk > 0)
+|----------------------------------------------------------|  y+127
+| Daily loss limit: EUR 2500.00                            |  (tylko gdy DailyLossLimit > 0)
 | EURUSD | 12.5 pips=$1(@0.1) | Spr:0.3 | Lots:0.00/1.00 |
 +----------------------------------------------------------+
 ```
 
+### Rozmieszczenie wierszy lewej kolumny
+Pitch S(19) px (edit wysokość S(16) + odstęp S(3)):
+- r1 = y+S(24) — Lot
+- r2 = y+S(43) — Max Lots
+- r3 = y+S(62) — SL
+- r4 = y+S(81) — BE pip
+- r5 = y+S(100) — Risk (display-only, tylko gdy `MaxAccountRisk > 0`)
+
 ### Lewa kolumna — pola edycji
-- **Lot** — rozmiar lota; przycisk Set waliduje zakres brokera
+- **Lot** — rozmiar lota; Set waliduje zakres brokera
 - **Max Lots** — limit łącznego wolumenu na symbolu (0.01–99.0)
 - **SL** — stop loss w walucie konta; przeliczany na odległość cenową przy składaniu zlecenia
-- **BE pip** — odległość w pipach do ustawienia breakeven; przycisk Set natychmiast aplikuje na wszystkich pozycjach bieżącego symbolu
-- **Risk: X / Y** — aktualne łączne ryzyko SL / limit (tylko gdy `MaxAccountRisk > 0`, display-only)
+- **BE pip** — odległość w pipach do ustawienia breakeven; Set natychmiast aplikuje na wszystkich pozycjach bieżącego symbolu
+- **Risk: X / Y** — aktualne łączne ryzyko SL / limit (display-only, tylko gdy `MaxAccountRisk > 0`)
 
 ### Prawa kolumna — przyciski akcji
 - **BUY** — otwiera pozycję długą z obliczonym SL
 - **SELL** — otwiera pozycję krótką z obliczonym SL
 - **CLOSE ALL** — zamyka wszystkie pozycje na bieżącym symbolu
-- **Close 33%** — proporcjonalnie zamyka 33% każdej pozycji na bieżącym symbolu
-- **Close 50%** — proporcjonalnie zamyka 50% każdej pozycji na bieżącym symbolu
+- **Close 33%** — zamyka 33% każdej pozycji (przy zbyt małym locie — całość)
+- **Close 50%** — zamyka 50% każdej pozycji (przy zbyt małym locie — całość)
 
 ### Pasek Daily loss limit (opcjonalny)
-Widoczny gdy `DailyLossLimit > 0`. Wyświetla pozostały dzienny limit w walucie konta.
-Po osiągnięciu limitu: `DAILY LOSS LIMIT REACHED`.
+Widoczny gdy `DailyLossLimit > 0`. Wyświetla pozostały limit w walucie konta.
+Po osiągnięciu: `DAILY LOSS LIMIT REACHED`.
 
 ### Pasek info (zawsze widoczny)
-Odświeżany co 100 ms. Wyświetla symbol, pip value przy 0.1 lota, spread, otwarte loty / limit.
+Odświeżany co 100 ms. Symbol, pip value przy 0.1 lota, spread, loty/limit.
 Kolor: szary → żółty (≥80% maxTotalLots) → czerwony (= limit).
 
 ## Logika tradingowa
@@ -73,16 +81,16 @@ Kolor: szary → żółty (≥80% maxTotalLots) → czerwony (= limit).
 1. Sprawdza `g_dailyBlocked` → blokada gdy limit dzienny osiągnięty
 2. Sprawdza `GetTotalRisk() + stopLossDollars > MaxAccountRisk` → blokada gdy przekroczony limit ryzyka
 3. Sprawdza pozostały wolumen (`maxTotalLots - curVol`) → auto-redukcja lota lub blokada
-4. Oblicza SL z `stopLossDollars`: `dist = stopLossDollars / ((tickVal/tickSize) * point * lot)`
+4. Oblicza SL: `dist = stopLossDollars / ((tickVal/tickSize) * point * lot)`
 5. Składa zlecenie przez `CTrade`
 
 ### ApplyBreakevenOnce
 Przesuwa SL wszystkich pozycji na bieżącym symbolu na `open ± breakevenPips`.
-Wywoływana jednorazowo po kliknięciu **Set** przy polu BE pip.
+Wywoływana jednorazowo po kliknięciu Set przy BE pip.
 
 ### ApplyTrailing
 Wywoływana co 100 ms.
-- **Manual** (`trailingManual = true`) — trailing aktywny zawsze
+- **Manual** (`trailingManual = true`) — trailing zawsze aktywny
 - **Auto** (`trailingAuto = true`) — trailing gdy zysk ≥ `autoTrailThreshPips`
 
 Trailing przesuwa SL tylko do przodu. Błąd `10025` ignorowany.
@@ -101,7 +109,7 @@ Sumuje ryzyko SL wszystkich pozycji na koncie (wszystkie symbole):
 slDist = open - sl  (BUY)  lub  sl - open  (SELL)
 risk   = (slDist / tickSize) * tickValue * volume
 ```
-Pozycja z SL w zysku ma ujemny `slDist` → redukuje sumę całkowitą.
+Pozycja z SL w zysku → ujemny `slDist` → redukuje sumę (zwalnia limit).
 
 ### EnforceSL()
 Wywoływana co 100 ms gdy `MaxAccountRisk > 0`. Zamyka natychmiast każdą pozycję bez SL.
@@ -117,15 +125,15 @@ Wywoływana co 100 ms gdy `MaxAccountRisk > 0`. Zamyka natychmiast każdą pozyc
 - Gdy `loss >= g_dailyLimitLocked` → blokada + zamknięcie wszystkich pozycji na koncie
 
 ### Blokada
-- Przyciski BUY/SELL → **BLOCKED** (szare)
+- BUY/SELL → **BLOCKED** (szare)
 - Wszystkie pozycje zamykane przez `CloseAllPositionsAll()`
-- Stan persystowany przez GlobalVariables — zmiana inputu i przeładowanie EA nie odblokowuje
+- Stan persystowany przez GlobalVariables — zmiana inputu i przeładowanie EA nie odblokowuje do północy
 
 ### GlobalVariables
 
 | Klucz | Opis |
 |---|---|
-| `MF_DailyDate` | Numer dnia roku (klucz dnia) |
+| `MF_DailyDate` | Numer dnia roku |
 | `MF_DayStartEquity` | Equity bazowe |
 | `MF_DailyLimitLocked` | Limit zablokowany na cały dzień |
 | `MF_DailyBlocked` | 1.0 = zablokowany, 0.0 = aktywny |
@@ -139,13 +147,14 @@ Auto-detekcja przez `TERMINAL_SCREEN_DPI` (bazowe 96, zakres 0.75×–3.0×).
 
 ## Wysokość panelu (dynamiczna)
 
-| Stan | Efekt |
-|---|---|
-| Baza | `InfoBarOffsetY() + S(22)` |
-| `MaxAccountRisk > 0` | +S(20) (wiersz Risk) |
-| `DailyLossLimit > 0` | +S(20) (pasek Daily) |
+`PanelFullHeight() = InfoBarOffsetY() + S(22)`
 
-Funkcje: `ContentEndY()`, `DailyBarOffsetY()`, `InfoBarOffsetY()`, `PanelFullHeight()`.
+| Stan | InfoBarOffsetY |
+|---|---|
+| Baza | S(127) |
+| `DailyLossLimit > 0` | S(127) + S(20) = S(147) |
+
+`ContentEndY() = S(127)` — stały, niezależny od konfiguracji.
 
 ## Cykl życia
 

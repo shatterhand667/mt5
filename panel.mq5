@@ -274,7 +274,7 @@ void ToggleMinimize()
 //+------------------------------------------------------------------+
 //| PANEL HEIGHT HELPERS                                              |
 //+------------------------------------------------------------------+
-int ContentEndY()     { return MaxAccountRisk > 0 ? S(147) : S(127); }
+int ContentEndY()     { return S(127); }
 int DailyBarOffsetY() { return ContentEndY(); }
 int InfoBarOffsetY()  { return ContentEndY() + (DailyLossLimit > 0 ? S(20) : 0); }
 int PanelFullHeight() { return InfoBarOffsetY() + S(22); }
@@ -352,7 +352,7 @@ void CreatePanel()
     // Row 5: Risk display (only when MaxAccountRisk enabled)
     if(MaxAccountRisk > 0)
     {
-        CreateLabel(prefix + "RiskText", cL, y + S(129), "Risk: ...",
+        CreateLabel(prefix + "RiskText", cL, y + S(100), "Risk: ...",
                     C'180,180,180', F(7), "Arial");
     }
 
