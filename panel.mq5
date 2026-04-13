@@ -151,6 +151,14 @@ void OnDeinit(const int reason)
     ObjectsDeleteAll(0, prefix);
 }
 
+void OnTradeTransaction(const MqlTradeTransaction &trans,
+                        const MqlTradeRequest    &request,
+                        const MqlTradeResult     &result)
+{
+    if(trans.type == TRADE_TRANSACTION_POSITION)
+        EnforceSLOnPosition(trans.position);
+}
+
 void OnTimer()
 {
     CheckDailyLimit();
@@ -737,6 +745,46 @@ void EnforceSL()
             Print("No SL on #", ticket, " — closing");
             trade.PositionClose(ticket);
         }
+    }
+}
+
+void EnforceSLOnPosition(ulong ticket)
+{
+    if(MaxAccountRisk <= 0) return;
+    if(!PositionSelectByTicket(ticket)) return;
+
+    double sl   = PositionGetDouble(POSITION_SL);
+    double tp   = PositionGetDouble(POSITION_TP);
+    double open = PositionGetDouble(POSITION_PRICE_OPEN);
+    double vol  = PositionGetDouble(POSITION_VOLUME);
+    string sym  = PositionGetString(POSITION_SYMBOL);
+    ENUM_POSITION_TYPE pType = (ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE);
+    int digits = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
+
+    if(sl == 0) return;
+
+    double tickVal  = SymbolInfoDouble(sym, SYMBOL_TRADE_TICK_VALUE);
+    double tickSize = SymbolInfoDouble(sym, SYMBOL_TRADE_TICK_SIZE);
+    if(tickVal == 0 || tickSize == 0) return;
+
+    double slDist = (pType == POSITION_TYPE_BUY) ? open - sl : sl - open;
+    double slRisk = (slDist / tickSize) * tickVal * vol;
+
+    // ile ryzyko zostaje dla tej pozycji: MaxAccountRisk minus ryzyko pozostalych
+    double otherRisk  = GetTotalRisk() - slRisk;
+    double allowedRisk = MaxAccountRisk - otherRisk;
+
+    if(slRisk > allowedRisk + 0.001)
+    {
+        double maxDist = (allowedRisk * tickSize) / (tickVal * vol);
+        double newSL   = (pType == POSITION_TYPE_BUY)
+                         ? NormalizeDouble(open - maxDist, digits)
+                         : NormalizeDouble(open + maxDist, digits);
+        Print("SL przekracza limit ($", DoubleToString(allowedRisk, 2),
+              " pozostalo z $", DoubleToString(MaxAccountRisk, 2),
+              ") na #", ticket, " — korekta SL z ", DoubleToString(sl, digits),
+              " na ", DoubleToString(newSL, digits));
+        trade.PositionModify(ticket, newSL, tp);
     }
 }
 
