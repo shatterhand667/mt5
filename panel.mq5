@@ -31,6 +31,7 @@ double g_scale             = 1.0;
 double g_fontScale         = 1.0;
 double g_lastScale         = 0.0;
 bool   g_minimized         = false;
+int    g_lastPeriod        = 0;
 
 double g_dayStartEquity    = 0.0;
 double g_dailyLimitLocked  = 0.0;
@@ -127,8 +128,9 @@ double GetSpreadPips()
 //+------------------------------------------------------------------+
 int OnInit()
 {
-    g_scale = GetScaleFactor();
-    g_lastScale = g_scale;
+    g_scale      = GetScaleFactor();
+    g_lastScale  = g_scale;
+    g_lastPeriod = (int)_Period;
     InitDailyTracking();
     CreatePanel();
     EventSetMillisecondTimer(100);
@@ -177,14 +179,19 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam, const 
 {
     if(id == CHARTEVENT_CHART_CHANGE)
     {
-        double newScale = GetScaleFactor();
-        if(MathAbs(newScale - g_lastScale) > 0.01)
+        double newScale    = GetScaleFactor();
+        bool scaleChanged  = MathAbs(newScale - g_lastScale) > 0.01;
+        bool periodChanged = ((int)_Period != g_lastPeriod);
+
+        if(scaleChanged || periodChanged)
         {
-            g_scale = newScale;
-            g_lastScale = newScale;
+            g_scale      = newScale;
+            g_lastScale  = newScale;
+            g_lastPeriod = (int)_Period;
             ObjectsDeleteAll(0, prefix);
             CreatePanel();
         }
+        ApplyPanelState();
         return;
     }
 
@@ -241,11 +248,8 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam, const 
 //+------------------------------------------------------------------+
 //| MINIMIZE / MAXIMIZE                                               |
 //+------------------------------------------------------------------+
-void ToggleMinimize()
+void ApplyPanelState()
 {
-    g_minimized = !g_minimized;
-
-    // Objects that stay visible in minimized state
     string keep[] = {
         prefix + "Bg",
         prefix + "Hdr",
@@ -268,15 +272,17 @@ void ToggleMinimize()
                          g_minimized ? OBJ_NO_PERIODS : OBJ_ALL_PERIODS);
     }
 
-    // Shrink / restore background height
     ObjectSetInteger(0, prefix + "Bg", OBJPROP_YSIZE,
                      g_minimized ? S(20) : PanelFullHeight());
-
-    // Toggle button label
     ObjectSetString(0, prefix + "BtnMinimize", OBJPROP_TEXT,
                     g_minimized ? "+" : "-");
-
     ChartRedraw();
+}
+
+void ToggleMinimize()
+{
+    g_minimized = !g_minimized;
+    ApplyPanelState();
 }
 
 //+------------------------------------------------------------------+
