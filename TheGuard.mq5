@@ -22,11 +22,6 @@ double stopLossDollars     = 0.35;
 double breakevenPips       = 6.0;
 double maxTotalLots        = 1.00;
 
-double trailDistancePips   = 10.0;
-double autoTrailThreshPips = 5.0;
-bool   trailingManual      = false;
-bool   trailingAuto        = false;
-
 double g_scale             = 1.0;
 double g_fontScale         = 1.0;
 double g_lastScale         = 0.0;
@@ -174,8 +169,6 @@ void OnTimer()
     double equity = (DailyLossLimit > 0) ? AccountInfoDouble(ACCOUNT_EQUITY) : 0.0;
     CheckDailyLimit(equity);
     EnforceSL();
-    if(trailingManual || trailingAuto)
-        ApplyTrailing();
     UpdateInfoBar();
     UpdateDailyBar(equity);
     UpdateRiskDisplay();
@@ -628,67 +621,6 @@ void ApplyBreakevenOnce()
             Print("B/E #", ticket, " SL:", DoubleToString(newSL, digits));
         else
             Print("B/E error #", ticket, ": ", trade.ResultRetcode());
-    }
-}
-
-//+------------------------------------------------------------------+
-//| TRAILING STOP                                                     |
-//+------------------------------------------------------------------+
-void ApplyTrailing()
-{
-    if(trailDistancePips <= 0) return;
-
-    double tDist  = trailDistancePips * g_pipSize;
-    int    digits = (int)SymbolInfoInteger(_Symbol, SYMBOL_DIGITS);
-
-    for(int i = PositionsTotal() - 1; i >= 0; i--)
-    {
-        ulong ticket = PositionGetTicket(i);
-        if(!PositionSelectByTicket(ticket)) continue;
-        if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
-
-        double open    = PositionGetDouble(POSITION_PRICE_OPEN);
-        double curPr   = PositionGetDouble(POSITION_PRICE_CURRENT);
-        double sl      = PositionGetDouble(POSITION_SL);
-        double tp      = PositionGetDouble(POSITION_TP);
-        ENUM_POSITION_TYPE pType = (ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE);
-
-        double profPips = (pType == POSITION_TYPE_BUY) ?
-            (curPr - open) / g_pipSize : (open - curPr) / g_pipSize;
-
-        bool doTrail = false;
-        if(trailingManual)
-            doTrail = true;
-        else if(trailingAuto && autoTrailThreshPips > 0 && profPips >= autoTrailThreshPips)
-            doTrail = true;
-
-        if(!doTrail) continue;
-
-        double idealSL = 0;
-        bool   doMod   = false;
-
-        if(pType == POSITION_TYPE_BUY)
-        {
-            idealSL = NormalizeDouble(curPr - tDist, digits);
-            if(idealSL > open && (sl == 0 || idealSL > sl))
-                doMod = true;
-        }
-        else
-        {
-            idealSL = NormalizeDouble(curPr + tDist, digits);
-            if(idealSL < open && (sl == 0 || idealSL < sl))
-                doMod = true;
-        }
-
-        if(doMod)
-        {
-            if(!trade.PositionModify(ticket, idealSL, tp))
-            {
-                uint err = trade.ResultRetcode();
-                if(err != 10025)
-                    Print("Trail err #", ticket, ": ", err);
-            }
-        }
     }
 }
 

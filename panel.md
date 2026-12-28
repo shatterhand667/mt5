@@ -2,7 +2,7 @@
 **Wersja 1.0**
 
 ## Opis
-Expert Advisor wyświetlający panel sterowania na wykresie MT5. Umożliwia ręczne otwieranie pozycji z zarządzaniem ryzykiem, breakeven, trailing stop, częściowym zamykaniem oraz limitem dziennej straty.
+Expert Advisor wyświetlający panel sterowania na wykresie MT5. Umożliwia ręczne otwieranie pozycji z zarządzaniem ryzykiem, breakeven, częściowym zamykaniem oraz limitem dziennej straty.
 
 ## Inputy
 
@@ -23,10 +23,6 @@ Expert Advisor wyświetlający panel sterowania na wykresie MT5. Umożliwia ręc
 | `stopLossDollars` | 0.35 | Stop loss wyrażony w walucie konta |
 | `breakevenPips` | 6.0 | Odległość breakeven w pipach |
 | `maxTotalLots` | 1.00 | Maksymalna łączna ekspozycja na symbolu |
-| `trailDistancePips` | 10.0 | Odległość trailing stop w pipach |
-| `autoTrailThreshPips` | 5.0 | Próg zysku (pips) do aktywacji auto-trail |
-| `trailingManual` | false | Trailing stop aktywowany ręcznie |
-| `trailingAuto` | false | Trailing stop aktywowany automatycznie |
 
 ## Interfejs panelu
 
@@ -87,13 +83,6 @@ Kolor: szary → żółty (≥80% maxTotalLots) → czerwony (= limit).
 ### ApplyBreakevenOnce
 Przesuwa SL wszystkich pozycji na bieżącym symbolu na `open ± breakevenPips`.
 Wywoływana jednorazowo po kliknięciu Set przy BE pip.
-
-### ApplyTrailing
-Wywoływana co 100 ms.
-- **Manual** (`trailingManual = true`) — trailing zawsze aktywny
-- **Auto** (`trailingAuto = true`) — trailing gdy zysk ≥ `autoTrailThreshPips`
-
-Trailing przesuwa SL tylko do przodu. Błąd `10025` ignorowany.
 
 ### ClosePartialPositions(percent)
 Dla każdej pozycji na bieżącym symbolu:
@@ -161,6 +150,6 @@ Auto-detekcja przez `TERMINAL_SCREEN_DPI` (bazowe 96, zakres 0.75×–3.0×).
 | Zdarzenie | Akcja |
 |---|---|
 | `OnInit` | Skala → InitDailyTracking → CreatePanel → timer 100 ms |
-| `OnTimer` | CheckDailyLimit → EnforceSL → Trailing → UpdateInfoBar → UpdateDailyBar → UpdateRiskDisplay |
+| `OnTimer` | CheckDailyLimit → EnforceSL → UpdateInfoBar → UpdateDailyBar → UpdateRiskDisplay |
 | `OnChartEvent` | Obsługa kliknięć; rebuild przy zmianie DPI |
 | `OnDeinit` | Kill timer + usuń obiekty `MF_*` |

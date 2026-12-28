@@ -8,7 +8,6 @@
 ## TheGuard.mq5 — rozszerzony panel (v2.21)
 Funkcje ponad `panel.mq5`:
 - `DailyLossLimit` — dzienny limit straty; po przekroczeniu zamyka pozycje i blokuje BUY/SELL
-- Trailing stop — manualny i auto (z progiem w pipsach)
 - `MaxLots` — limit sumarycznego wolumenu
 - Stan dzienny persystuje przez `GlobalVariables` (prefix `TG_`)
 - Prefix obiektów GUI: `TG_`
